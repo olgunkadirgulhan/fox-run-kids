@@ -31,6 +31,17 @@ OUT = HERE / 'out' / 'bigger'
 LOG = HERE / 'records' / 'bigger_published.csv'
 FPS = 30
 BG, BG2, GRID, LINE, DIM, CYAN, YEL, RED = (14, 42, 92), (10, 30, 70), (30, 66, 124), (235, 242, 255), (140, 170, 215), (90, 220, 255), (255, 214, 64), (255, 96, 96)
+_BP = (BG, BG2, GRID, LINE, DIM, CYAN, YEL, RED)
+THEME = 'blueprint'   # 2026-11-29 style test: 'toy' = miniature diorama look (bigger_toy.py); log in records/bigger_theme.csv
+
+
+def set_theme(t):
+    global THEME, BG, BG2, GRID, LINE, DIM, CYAN, YEL, RED
+    THEME = t
+    if t != 'toy': BG, BG2, GRID, LINE, DIM, CYAN, YEL, RED = _BP
+    if t == 'toy':
+        import bigger_toy as BT
+        P = BT.PALETTE; BG, BG2, GRID, LINE, DIM, CYAN, YEL, RED = (P[k] for k in ('BG', 'BG2', 'GRID', 'LINE', 'DIM', 'CYAN', 'YEL', 'RED'))
 BOLD, MED, MONO = str(FD / 'BarlowCondensed-Bold.ttf'), str(FD / 'BarlowCondensed-Medium.ttf'), str(FD / 'JetBrainsMono.ttf')
 VOICE = os.environ.get('BG_VOICE', 'en-CA-LiamNeural')
 DRY = '--dry-run' in sys.argv
@@ -324,6 +335,8 @@ def ease(x): x = max(0.0, min(1.0, x)); return 1 - (1 - x) ** 3
 
 
 def background(w, h):
+    if THEME == 'toy':
+        import bigger_toy as BT; return BT.background(w, h)
     img = Image.new('RGB', (w, h), BG); d = ImageDraw.Draw(img)
     for x in range(0, w, 40): d.line([(x, 0), (x, h)], fill=GRID if x % 200 else (40, 82, 146), width=1)
     for y in range(0, h, 40): d.line([(0, y), (w, y)], fill=GRID if y % 200 else (40, 82, 146), width=1)
@@ -332,6 +345,9 @@ def background(w, h):
 
 def shape(d, kind, x, gy, w, h, col=LINE, lw=4):
     """Taban ortası x, zemin gy; w genişlik, h yükseklik (piksel). Basit teknik çizim silüetleri."""
+    if THEME == 'toy' and not hasattr(d, 'ext'):
+        import bigger_toy as BT
+        BT.table_shadow(d, x, gy, w); d = BT.ToyDraw(d, BT.colour_for(kind, x, col == YEL, YEL), max(3, min(14, w * 0.06)))
     L = x - w / 2; R = x + w / 2; T = gy - h
     if kind in ('spire', 'tower', 'needle'):
         bw = w * (0.8 if kind != 'needle' else 0.25)
@@ -429,7 +445,10 @@ def lineup(img, d, ids, box, k=1.0, hide=False, mark=None, stand=False, labels=T
     ws = [dims(i)[0] for i in ids]; hs = [dims(i)[1] for i in ids]
     scale = min((gy - y0) / max(hs), (x1 - x0) * 0.85 / sum(ws) if sum(ws) else 1)
     gap = ((x1 - x0) - sum(w * scale for w in ws)) / (len(ids) + 1); x = x0 + gap
-    d.line([(x0 - 40, gy), (x1 + 40, gy)], fill=LINE, width=3)
+    if THEME == 'toy':
+        import bigger_toy as BT; BT.base_board(d, x0, x1, gy)
+    else:
+        d.line([(x0 - 40, gy), (x1 + 40, gy)], fill=LINE, width=3)
     for i, w, h in zip(ids, ws, hs):
         pw, ph = max(3, w * scale), max(3, h * scale * k); cx = x + pw / 2
         o = OBJ[i]; col = YEL if i == mark else LINE
@@ -642,6 +661,8 @@ def main():
         if ns < int(os.environ.get('SHORTS_PER_DAY') or 4): kind, n_today = 'short', ns
         elif nl < int(os.environ.get('LONGS_PER_DAY') or 1) and datetime.now(timezone.utc).strftime('%a').lower()[:3] in (os.environ.get('LONG_DAYS') or 'mon,wed,fri').split(','): kind, n_today = 'long', nl   # haftada 3 uzun
         else: log(f'bugün {ns} short + {nl} uzun yüklendi, iş yok'); return
+    set_theme(os.environ.get('BG_THEME') or random.choice(['blueprint', 'toy']))   # A/B: half the videos in the toy look
+    log(f'theme: {THEME}')
     rnd = random.Random(); OUT.mkdir(parents=True, exist_ok=True); stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d_%H%M')
     if kind == 'long':
         seen = {tkey(r['title']) for r in done()[1]}
@@ -672,6 +693,8 @@ def main():
                         'categoryId': '27', 'defaultLanguage': 'en', 'defaultAudioLanguage': 'en'},
             'status': {'privacyStatus': 'private', 'publishAt': pa, 'selfDeclaredMadeForKids': False}}
     vid = api.videos().insert(part='snippet,status', body=body, media_body=MediaFileUpload(str(mp4), resumable=True)).execute()['id']
+    TL = HERE / 'records' / 'bigger_theme.csv'; newt = not TL.exists()
+    with TL.open('a', encoding='utf-8') as f: f.write(('video_id,theme,kind,date_utc\n' if newt else '') + f"{vid},{THEME},{kind},{datetime.now(timezone.utc):%Y-%m-%d %H:%M}\n")
     record(tid, vid, kind, v['title'], pa); log(f'  ✓ https://youtu.be/{vid} (yayın {pa})')
 
 

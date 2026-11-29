@@ -9,6 +9,10 @@ on:
         description: Harici zamanlayıcı (cron-job.org) - planlı çalışma gibi davran
         type: boolean
         default: false
+      theme:
+        description: 'blueprint | toy (boş = rastgele A/B)'
+        required: false
+        default: ''
       dry_run:
         description: Render only, no upload
         type: boolean
@@ -44,6 +48,7 @@ jobs:
           SHORTS_PER_DAY: ${{ vars.SHORTS_PER_DAY || '4' }}
           LONGS_PER_DAY: ${{ vars.LONGS_PER_DAY || '1' }}
           LONG_DAYS: ${{ vars.LONG_DAYS || 'mon,wed,fri' }}
+          BG_THEME: ${{ inputs.theme || vars.BG_THEME || '' }}   # boş = A/B (yarısı toy diorama)
         run: |
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.auto }}" = "true" ]; then python bigger.py --auto; exit 0; fi
           ARGS=""
@@ -62,7 +67,7 @@ jobs:
         if: always()
         run: |
           git config user.name "bigger-bot"; git config user.email "bot@users.noreply.github.com"
-          git add records/bigger_published.csv 2>/dev/null || true
+          git add records/bigger_published.csv records/bigger_theme.csv 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "bigger: $(date -u +%F-%H%M)"
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; echo "push denemesi $i başarısız, tekrar"; sleep $((i*15)); done   # 2026-11-05: GitHub aralıklı 500 (commit_refs) → kayıt kaybolmasın
