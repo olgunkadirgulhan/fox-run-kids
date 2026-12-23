@@ -9,3 +9,4 @@ parts.txt
 __pycache__/
 blender/
 out/
+node_modules/

@@ -16,16 +16,22 @@ concurrency:
 jobs:
   make:
     if: (github.event_name != 'schedule' && !inputs.auto) || vars.CONTENT_MODE == 'food'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    runs-on: ${{ vars.ENGINE3D && vars.ENGINE3D != 'off' && 'macos-15' || 'ubuntu-24.04' }}   # 3D needs a GPU: free macOS runner
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install -q imageio-ffmpeg && F="$(python -c 'import imageio_ffmpeg as i; print(i.get_ffmpeg_exe())')" && sudo mkdir -p /usr/local/bin && sudo ln -sf "$F" /usr/local/bin/ffmpeg && ffmpeg -version | head -1
       - run: pip install -q Pillow numpy requests google-api-python-client google-auth
+      - if: vars.ENGINE3D && vars.ENGINE3D != 'off'
+        run: npm i --no-save --no-audit --no-fund playwright@1.56   # 3D engine runs in the preinstalled Chrome
       - env:
+          ENGINE3D: ${{ vars.ENGINE3D }}
+          ENGINE3D_FROM: ${{ vars.ENGINE3D_FROM }}
+          FS_EMAIL: ${{ secrets.FS_EMAIL }}
+          FS_PW: ${{ secrets.FS_PW }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
