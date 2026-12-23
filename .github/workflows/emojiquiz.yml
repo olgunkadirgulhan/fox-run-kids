@@ -16,10 +16,12 @@ concurrency:
 jobs:
   make:
     if: (github.event_name != 'schedule' && !inputs.auto) || vars.CONTENT_MODE == 'food'
-    runs-on: ${{ vars.ENGINE3D && vars.ENGINE3D != 'off' && 'macos-15' || 'ubuntu-24.04' }}   # 3D needs a GPU: free macOS runner
-    timeout-minutes: 60
+    runs-on: ubuntu-24.04   # 3D: software GPU, about 1 minute of work per second of video
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -32,6 +34,7 @@ jobs:
           ENGINE3D_FROM: ${{ vars.ENGINE3D_FROM }}
           FS_EMAIL: ${{ secrets.FS_EMAIL }}
           FS_PW: ${{ secrets.FS_PW }}
+          KALITE: "1080,1,24"
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}

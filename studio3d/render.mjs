@@ -7,6 +7,7 @@ const x=await b.newContext({viewport:{width:1100,height:900},locale:(E.dil||'en'
 if(FS_EMAIL){await p.goto(B+'/legal/terms.html');const r=await p.request.post(B+'/api/login',{data:{email:FS_EMAIL,password:FS_PW},headers:{'X-FS-Int':'1'}});if(!r.ok())throw new Error('login '+r.status())}
 const DIR=path.dirname(path.resolve(IN)),url=f=>/^data:/.test(f)?f:`data:image/${/webp$/.test(f)?'webp':'png'};base64,`+fs.readFileSync(path.resolve(DIR,f)).toString('base64');
 for(const c of Object.values(E.ozel||{}))if(c.top)c.top=url(c.top);
+if((E.ses||[]).some(Boolean))await p.addInitScript(r=>{window.FS_SES=r},E.ses.map(f=>f&&`data:audio/${path.extname(f).slice(1)};base64,`+fs.readFileSync(path.resolve(DIR,f)).toString('base64')));
 if(E.resim)await p.addInitScript(r=>{window.FS_RESIM=r},E.resim.map(q=>q&&{g:q.g,r:q.r.map(url)}));
 await p.addInitScript(k=>{localStorage.setItem('fs_int','1');localStorage.setItem('fs_3v',JSON.stringify(k))},{surum:2,metin:L.map(l=>l[3]).join(' '),marka:E.marka||'',dil:E.dil||'en',muzik:E.muzik||'neseli',stil:'asil',kart:L.map(l=>l.slice(0,3)),sabit:L.map(l=>l[3]),etiket:E.etiket||[],ozel:E.ozel||{}});
 // Linux runners have no GPU: slow but always free; fixed quality instead of the engine's speed guess
