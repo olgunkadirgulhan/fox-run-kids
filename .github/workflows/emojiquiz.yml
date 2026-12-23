@@ -17,7 +17,7 @@ jobs:
   make:
     if: (github.event_name != 'schedule' && !inputs.auto) || vars.CONTENT_MODE == 'food'
     runs-on: ubuntu-24.04   # 3D: software GPU, about 1 minute of work per second of video
-    timeout-minutes: 200
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
         with:
